@@ -1,0 +1,173 @@
+<!-- inventory/product_detail.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-box me-2"></i>{{ product.name }}</h2>
+    <div class="btn-group">
+        <a href="{% url 'product_edit' product.pk %}" class="btn btn-outline-secondary">
+            <i class="fas fa-edit me-2"></i>Edit
+        </a>
+        <a href="{% url 'stock_adjustment' product.pk %}" class="btn btn-outline-info">
+            <i class="fas fa-boxes me-2"></i>Adjust Stock
+        </a>
+        <a href="{% url 'product_delete' product.pk %}" class="btn btn-outline-danger">
+            <i class="fas fa-trash me-2"></i>Delete
+        </a>
+        <a href="{% url 'product_list' %}" class="btn btn-outline-primary">
+            <i class="fas fa-arrow-left me-2"></i>Back to Products
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Product Image</h5>
+            </div>
+            <div class="card-body text-center">
+                {% if product.image %}
+                <img src="{{ product.image.url }}" alt="{{ product.name }}" class="img-fluid rounded" style="max-height: 300px;">
+                {% else %}
+                <div class="bg-secondary rounded d-flex align-items-center justify-content-center" style="height: 200px;">
+                    <i class="fas fa-box text-white fa-4x"></i>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Product Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <strong>SKU:</strong><br>
+                            {{ product.sku }}
+                        </div>
+                        <div class="mb-3">
+                            <strong>Name:</strong><br>
+                            {{ product.name }}
+                        </div>
+                        <div class="mb-3">
+                            <strong>Category:</strong><br>
+                            {{ product.category.name|default:"-" }}
+                        </div>
+                        <div class="mb-3">
+                            <strong>Supplier:</strong><br>
+                            {{ product.supplier.name|default:"-" }}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <strong>Unit:</strong><br>
+                            {{ product.unit }}
+                        </div>
+                        <div class="mb-3">
+                            <strong>Cost Price:</strong><br>
+                            UGX {{ product.cost_price|floatformat:2 }}
+                        </div>
+                        <div class="mb-3">
+                            <strong>Selling Price:</strong><br>
+                            UGX {{ product.selling_price|floatformat:2 }}
+                        </div>
+                        <div class="mb-3">
+                            <strong>Tax Rate:</strong><br>
+                            {{ product.tax_rate }}%
+                        </div>
+                    </div>
+                </div>
+                
+                {% if product.description %}
+                <div class="mb-3">
+                    <strong>Description:</strong><br>
+                    {{ product.description }}
+                </div>
+                {% endif %}
+                
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="card bg-{% if product.quantity == 0 %}danger{% elif product.is_low_stock %}warning{% else %}success{% endif %} text-white text-center">
+                            <div class="card-body">
+                                <h6 class="card-title">Current Stock</h6>
+                                <h3 class="card-text">{{ product.quantity }} {{ product.unit }}</h3>
+                                {% if product.is_low_stock %}
+                                <small>Low stock alert!</small>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-info text-white text-center">
+                            <div class="card-body">
+                                <h6 class="card-title">Reorder Level</h6>
+                                <h3 class="card-text">{{ product.reorder_level }} {{ product.unit }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-secondary text-white text-center">
+                            <div class="card-body">
+                                <h6 class="card-title">Status</h6>
+                                <h3 class="card-text">{{ product.is_active|yesno:"Active,Inactive" }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Recent Stock Movements</h5>
+    </div>
+    <div class="card-body">
+        {% if movements %}
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Quantity</th>
+                        <th>Reference</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movement in movements %}
+                    <tr>
+                        <td>{{ movement.created_at|date:"M d, Y H:i" }}</td>
+                        <td>
+                            <span class="badge 
+                                {% if movement.type == 'purchase' %}bg-success
+                                {% elif movement.type == 'sale' %}bg-primary
+                                {% elif movement.type == 'return' %}bg-warning
+                                {% else %}bg-info{% endif %}">
+                                {{ movement.get_type_display }}
+                            </span>
+                        </td>
+                        <td>{{ movement.quantity }} {{ product.unit }}</td>
+                        <td>{{ movement.reference|default:"-" }}</td>
+                        <td>{{ movement.notes|default:"-" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-center text-muted">No stock movements recorded.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

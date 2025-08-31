@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Business Management System{% endblock %}</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="static/css/style.css">
+    
+    {% block extra_css %}{% endblock %}
+    <style>
+        
+             :root {
+            --primary: #6A0DAD;
+            --secondary: #3AB4BA;
+            --background: #F4F4F9;
+            --card-bg: #FFFFFF;
+            --text-dark: #2E2E2E;
+            --text-light: #FFFFFF;
+            --sidebar-light: #F3E5F5;
+        }
+        
+        body {
+            background-color: var(--background);
+            color: var(--text-dark);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        /* Sidebar styling */
+        #sidebar-wrapper {
+            min-height: 100vh;
+            background-color: var(--primary);
+            transition: margin 0.25s ease-out;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        #sidebar-wrapper .list-group-item {
+            border: none;
+            border-radius: 0;
+            padding: 1rem 1.5rem;
+            color: var(--text-dark);
+            background-color: var(--sidebar-light);
+        }
+        
+        #sidebar-wrapper .list-group-item:hover,
+        #sidebar-wrapper .list-group-item.active {
+            background-color: var(--primary);
+            color: var(--text-light);
+        }
+        
+        #sidebar-wrapper .list-group-item i {
+            width: 1.5rem;
+            text-align: center;
+        }
+        
+        /* Top navbar */
+        .navbar {
+            background-color: var(--card-bg);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Main content */
+        #page-content-wrapper {
+            width: 100%;
+            padding: 20px;
+        }
+        
+        /* Card styling */
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+        }
+        
+        .card-header {
+            background-color: var(--primary);
+            color: var(--text-light);
+            border-radius: 10px 10px 0 0 !important;
+            font-weight: 600;
+        }
+        
+        /* Product grid */
+        .product-card {
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border-radius: 8px;
+            overflow: hidden;
+            height: 100%;
+        }
+        
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(106, 13, 173, 0.15);
+        }
+        
+        .product-card .card-body {
+            padding: 15px;
+        }
+        
+        /* Buttons */
+        .btn-primary {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            color: var(--text-light);
+        }
+        
+        .btn-primary:hover {
+            background-color: #5a0b95;
+            border-color: #5a0b95;
+        }
+        
+        .btn-secondary {
+            background-color: var(--secondary);
+            border-color: var(--secondary);
+            color: var(--text-light);
+        }
+        
+        .btn-secondary:hover {
+            background-color: #2f9da3;
+            border-color: #2f9da3;
+        }
+        
+        /* Cart styling */
+        #cart-container {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .cart-item {
+            border-bottom: 1px solid #eee;
+            padding: 10px 0;
+        }
+        
+        /* Payment methods */
+        .payment-methods {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .payment-method-btn {
+            flex: 1;
+            min-width: 100px;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 8px 5px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .payment-method-btn.active {
+            background-color: var(--primary);
+            color: var(--text-light);
+            border-color: var(--primary);
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            #sidebar-wrapper {
+                margin-left: -250px;
+                position: fixed;
+                z-index: 1000;
+                width: 250px;
+            }
+            
+            #sidebar-wrapper.show {
+                margin-left: 0;
+            }
+            
+            #page-content-wrapper {
+                width: 100%;
+                padding: 15px;
+            }
+            
+            .product-card {
+                margin-bottom: 15px;
+            }
+        }
+        #page-content-wrapper{
+            background-color: #bfaddb;
+        }
+    </style>
+
+</head>
+<body>
+    <div class="d-flex" >
+        <!-- Sidebar -->
+        <div class="bg-purple side-bar border-right border-end" id="sidebar-wrapper">
+            <div class="sidebar-heading py-4">
+                <h5 class="text-center">
+                    <i class="fas fa-store"></i>
+                    <span class="ms-2 d-none d-md-inline">{{ settings_instance.name }}</span>
+                </h5>
+            </div>
+            <div class="list-group list-group-flush  " id="side">
+                {% if user.is_authenticated %}
+                    {% if user.is_staff or user.is_superuser %}
+                        <a href="{% url 'admin_dashboard' %}" class="list-group-item list-group-item-action buttons">
+                            <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                        </a>
+                    {% else %}
+                        <a href="{% url 'staff_dashboard' %}" class="list-group-item list-group-item-action">
+                            <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                        </a>
+                    {% endif %}
+                    
+                    <a href="{% url 'pos' %}" class="list-group-item list-group-item-actiok">
+                        <i class="fas fa-cash-register me-2"></i>Point of Sale
+                    </a>
+                    
+                    <a href="{% url 'product_list' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-boxes me-2"></i>Products
+                    </a>
+                    
+                    <a href="{% url 'sale_list' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-receipt me-2"></i>Sales
+                    </a>
+                    
+                    {% if user.is_superuser %}
+                        <a href="{% url 'reports_dashboard' %}" class="list-group-item list-group-item-action">
+                            <i class="fas fa-chart-line me-2"></i>Reports
+                        </a>
+                        
+                        
+                        <!-- Add this to your base.html sidebar -->
+{% if user.is_staff or user.is_superuser %}
+<a href="{% url 'user_list' %}" class="list-group-item list-group-item-action">
+    <i class="fas fa-users me-2"></i>Users
+</a>
+<a href="{% url 'profile_view' %}" class="list-group-item list-group-item-action">
+    <i class="fas fa-user me-2"></i>My Profile
+</a>
+{% endif %}
+<a href="{% url 'business_settings' %}" class="list-group-item list-group-item-action">
+    <i class="fas fa-gear me-2"></i>Business Settings
+</a>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Page Content -->
+        <div id="page-content-wrapper">
+            <nav class="navbar navbar-expand-lg navbar-light border-bottom mb-5">
+                <div class="container-fluid">
+                    <button class="btn btn-sm btn-light" id="menu-toggle">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                    
+                    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                        <ul class="navbar-nav ms-auto mt-2 mt-lg-0">
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                                    <i class="fas fa-user me-1"></i> {{ user.username }}
+                                </a>
+                                <div class="dropdown-menu dropdown-menu-end">
+                                    <a class="dropdown-item" href="#">Change Password</a>
+                                    <div class="dropdown-divider"></div>
+                                    <a class="dropdown-item" href="#">Logout</a>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </nav>
+            
+            <div class="container-fluid px-4">
+                <!-- Messages -->
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show mt-3" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+                
+                <!-- Offline Indicator -->
+                <div id="offline-alert" class="alert alert-warning alert-dismissible fade show mt-3 d-none" role="alert">
+                    <i class="fas fa-wifi-slash me-2"></i> You are currently offline. Changes will be synced when you reconnect.
+                </div>
+                
+                <!-- Main Content -->
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom JS -->
+    <script src="/static/js/app.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    
+    {% block extra_js %}{% endblock %}
+    
+    <!-- PWA Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('/sw.js').then(function(registration) {
+                    console.log('SW registered: ', registration);
+                }).catch(function(registrationError) {
+                    console.log('SW registration failed: ', registrationError);
+                });
+            });
+        }
+        
+        // Online/offline detection
+        window.addEventListener('online', function() {
+            document.getElementById('offline-alert').classList.add('d-none');
+            // Try to sync pending operations
+            if (typeof syncPendingOperations === 'function') {
+                syncPendingOperations();
+            }
+        });
+        
+        window.addEventListener('offline', function() {
+            document.getElementById('offline-alert').classList.remove('d-none');
+        });
+    </script>
+     <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Toggle sidebar
+            $("#menu-toggle").click(function(e) {
+                e.preventDefault();
+                $("#sidebar-wrapper").toggleClass("show");
+            });
+            
+            // Payment method selection
+            $('.payment-method-btn').click(function() {
+                $('.payment-method-btn').removeClass('active');
+                $(this).addClass('active');
+            });
+            
+            // Sample cart functionality
+            $('.product-card').click(function() {
+                const productName = $(this).data('product-name');
+                const productPrice = $(this).data('product-price');
+                
+                $('#modal-product-name').text(productName);
+                $('#modal-product-price').text(productPrice);
+                $('#quantityModal').modal('show');
+            });
+            
+            $('#add-to-cart-confirm').click(function() {
+                $('#quantityModal').modal('hide');
+                
+                // Show cart is not empty
+                $('#empty-cart-message').addClass('d-none');
+                $('#cart-items').removeClass('d-none');
+                
+                // Update cart totals (sample values)
+                $('#cart-subtotal').text('89.97');
+                $('#cart-tax').text('7.20');
+                $('#cart-total').text('97.17');
+                
+                // Enable complete sale button
+                $('#complete-sale').prop('disabled', false);
+            });
+            
+            // Update change amount when paid amount changes
+            $('#amount-paid').on('input', function() {
+                const total = parseFloat($('#cart-total').text()) || 0;
+                const paid = parseFloat($(this).val()) || 0;
+                const change = Math.max(0, paid - total);
+                $('#change-amount').text(change.toFixed(2));
+            });
+        });
+    </script>
+</body>
+</html>

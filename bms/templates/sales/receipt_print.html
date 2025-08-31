@@ -1,0 +1,166 @@
+<!-- sales/receipt_print.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receipt #{{ sale.number }}</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            max-width: 300px;
+            margin: 0 auto;
+            padding: 10px;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .text-right {
+            text-align: right;
+        }
+        .bold {
+            font-weight: bold;
+        }
+        .divider {
+            border-top: 1px dashed #000;
+            margin: 10px 0;
+        }
+        table {
+            width: 100%;
+        }
+        table td {
+            padding: 2px 0;
+        }
+        .item-row td {
+            border-bottom: 1px dotted #eee;
+        }
+    </style>
+</head>
+<body onload="window.print()">
+    <div class="text-center">
+    {% if business_settings.logo %}
+    <img src="{{ business_settings.logo.url }}" alt="{{ business_settings.name }}" style="max-height: 80px; margin-bottom: 10px;">
+    {% endif %}
+    <h2>{{ business_settings.name }}</h2>
+    <p>{{ business_settings.address|default:"Business Address" }}</p>
+    <p>Tel: {{ business_settings.phone|default:"Phone Number" }}</p>
+    {% if business_settings.tax_number %}
+    <p>VAT/TIN: {{ business_settings.tax_number }}</p>
+    {% endif %}
+</div>
+
+{% if business_settings.receipt_header %}
+<div class="receipt-header">
+    {{ business_settings.receipt_header|linebreaks }}
+</div>
+{% endif %}
+    
+    <div class="divider"></div>
+    
+    <table>
+        <tr>
+            <td>Receipt #:</td>
+            <td class="text-right">{{ sale.number }}</td>
+        </tr>
+        <tr>
+            <td>Date:</td>
+            <td class="text-right">{{ sale.created_at|date:"M d, Y H:i" }}</td>
+        </tr>
+        <tr>
+            <td>Cashier:</td>
+            <td class="text-right">{{ sale.cashier.username }}</td>
+        </tr>
+        {% if sale.customer_name %}
+        <tr>
+            <td>Customer:</td>
+            <td class="text-right">{{ sale.customer_name }}</td>
+        </tr>
+        {% endif %}
+    </table>
+    
+    <div class="divider"></div>
+    
+    <table>
+        {% for item in sale.items.all %}
+        <tr class="item-row">
+            <td>{{ item.product.name }}</td>
+            <td class="text-right">${{ item.unit_price|floatformat:2 }}</td>
+        </tr>
+        <tr>
+            <td>{{ item.quantity }} x @${{ item.unit_price|floatformat:2 }}</td>
+            <td class="text-right">${{ item.line_total|floatformat:2 }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    
+    <div class="divider"></div>
+    
+    <table>
+        <tr>
+            <td>Subtotal:</td>
+            <td class="text-right">${{ sale.subtotal|floatformat:2 }}</td>
+        </tr>
+        <tr>
+            <td>Tax:</td>
+            <td class="text-right">${{ sale.tax_total|floatformat:2 }}</td>
+        </tr>
+        <tr>
+            <td>Discount:</td>
+            <td class="text-right">${{ sale.discount_total|floatformat:2 }}</td>
+        </tr>
+        <tr class="bold">
+            <td>TOTAL:</td>
+            <td class="text-right">${{ sale.total|floatformat:2 }}</td>
+        </tr>
+    </table>
+    
+    <div class="divider"></div>
+    
+    <table>
+        <tr>
+            <td>Payment Method:</td>
+            <td class="text-right">{{ sale.get_payment_method_display }}</td>
+        </tr>
+        <tr>
+            <td>Amount Paid:</td>
+            <td class="text-right">${{ sale.paid|floatformat:2 }}</td>
+        </tr>
+        <tr>
+            <td>Change:</td>
+            <td class="text-right">${{ sale.change|floatformat:2 }}</td>
+        </tr>
+    </table>
+    
+    <div class="divider"></div>
+    
+    {% if business_settings.receipt_footer %}
+<div class="receipt-footer">
+    {{ business_settings.receipt_footer|linebreaks }}
+</div>
+{% endif %}
+
+{% if business_settings.return_policy %}
+<div class="return-policy">
+    <small>{{ business_settings.return_policy }}</small>
+</div>
+{% endif %}
+    <!-- Add this at the bottom of receipt_print.html -->
+<div class="no-print" style="text-align: center; margin-top: 20px;">
+    <button onclick="window.print()" style="padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer;">
+        Print Receipt
+    </button>
+    <button onclick="window.close()" style="padding: 10px 20px; background: #6c757d; color: white; border: none; border-radius: 5px; cursor: pointer; margin-left: 10px;">
+        Close
+    </button>
+</div>
+
+<style>
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+    }
+</style>
+</body>
+</html>

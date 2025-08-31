@@ -1,0 +1,261 @@
+<!-- core/staff_dashboard.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Staff Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stats-card {
+        transition: transform 0.2s;
+    }
+    .stats-card:hover {
+        transform: translateY(-5px);
+    }
+    .sale-item {
+        border-left: 4px solid;
+        transition: all 0.2s;
+    }
+    .sale-item:hover {
+        background-color: #f8f9fa;
+        transform: translateX(5px);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-tachometer-alt me-2"></i>Staff Dashboard</h2>
+    <div class="btn-group">
+        <a href="{% url 'pos' %}" class="btn btn-primary">
+            <i class="fas fa-cash-register me-2"></i>New Sale
+        </a>
+        <button class="btn btn-outline-secondary" id="refresh-btn">
+            <i class="fas fa-sync-alt"></i>
+        </button>
+    </div>
+</div>
+
+<!-- Quick Stats -->
+<div class="row mb-4">
+    <div class="col-md-6 mb-3">
+        <div class="card stats-card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Today's Sales</h6>
+                        <h3 class="card-text">${{ today_revenue|floatformat:2 }}</h3>
+                    </div>
+                    <i class="fas fa-dollar-sign fa-2x opacity-50"></i>
+                </div>
+                <small>{{ today_orders }} orders processed</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-3">
+        <div class="card stats-card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Performance</h6>
+                        <h3 class="card-text">{{ today_orders }}</h3>
+                    </div>
+                    <i class="fas fa-check-circle fa-2x opacity-50"></i>
+                </div>
+                <small>Successful transactions</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Quick Actions -->
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'pos' %}" class="btn btn-primary">
+                        <i class="fas fa-cash-register me-2"></i>Point of Sale
+                    </a>
+                    <a href="{% url 'sale_list' %}" class="btn btn-outline-primary">
+                        <i class="fas fa-receipt me-2"></i>View Sales
+                    </a>
+                    <a href="{% url 'product_list' %}" class="btn btn-outline-primary">
+                        <i class="fas fa-search me-2"></i>Browse Products
+                    </a>
+                    <a href="#" class="btn btn-outline-secondary">
+                        <i class="fas fa-user me-2"></i>My Profile
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Performance Tips -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">Tips & Best Practices</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-lightbulb me-2"></i>
+                    <strong>Quick Tip:</strong> Always verify customer details before completing sales.
+                </div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item">
+                        <i class="fas fa-check text-success me-2"></i>
+                        Double-check product quantities
+                    </li>
+                    <li class="list-group-item">
+                        <i class="fas fa-check text-success me-2"></i>
+                        Confirm payment method
+                    </li>
+                    <li class="list-group-item">
+                        <i class="fas fa-check text-success me-2"></i>
+                        Provide receipts for all sales
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Sales -->
+    <div class="col-md-8 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Recent Sales</h5>
+                <a href="{% url 'sale_list' %}" class="btn btn-sm btn-outline-primary">
+                    View All
+                </a>
+            </div>
+            <div class="card-body">
+                {% if recent_sales %}
+                <div class="list-group">
+                    {% for sale in recent_sales %}
+                    <div class="list-group-item sale-item {% if sale.status == 'completed' %}border-left-success{% elif sale.status == 'refunded' %}border-left-danger{% else %}border-left-warning{% endif %}">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">Sale #{{ sale.number }}</h6>
+                                <small class="text-muted">
+                                    {{ sale.created_at|date:"M d, Y H:i" }} • 
+                                    {{ sale.customer_name|default:"Walk-in Customer" }}
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                <strong>${{ sale.total|floatformat:2 }}</strong>
+                                <br>
+                                <span class="badge {% if sale.status == 'completed' %}bg-success{% elif sale.status == 'refunded' %}bg-danger{% else %}bg-warning{% endif %}">
+                                    {{ sale.get_status_display }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            <small>
+                                <i class="fas fa-{{ sale.payment_method }} me-1"></i>
+                                {{ sale.get_payment_method_display }} • 
+                                {{ sale.items.count }} items
+                            </small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="fas fa-receipt fa-3x text-secondary mb-3"></i>
+                    <p>No recent sales found</p>
+                    <a href="{% url 'pos' %}" class="btn btn-primary">
+                        <i class="fas fa-cash-register me-2"></i>Make Your First Sale
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Quick Product Search -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">Quick Product Search</h5>
+            </div>
+            <div class="card-body">
+                <div class="input-group">
+                    <input type="text" class="form-control" placeholder="Search products..." id="quick-search">
+                    <button class="btn btn-outline-secondary" type="button">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+                <div class="mt-2">
+                    <small class="text-muted">Search by name, SKU, or category</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Support Section -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Need Help?</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 text-center mb-3">
+                        <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width: 60px; height: 60px;">
+                            <i class="fas fa-question-circle fa-2x text-primary"></i>
+                        </div>
+                        <h6>FAQs</h6>
+                        <small class="text-muted">Common questions and answers</small>
+                    </div>
+                    <div class="col-md-4 text-center mb-3">
+                        <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width: 60px; height: 60px;">
+                            <i class="fas fa-book fa-2x text-primary"></i>
+                        </div>
+                        <h6>User Guide</h6>
+                        <small class="text-muted">Complete system documentation</small>
+                    </div>
+                    <div class="col-md-4 text-center mb-3">
+                        <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width: 60px; height: 60px;">
+                            <i class="fas fa-headset fa-2x text-primary"></i>
+                        </div>
+                        <h6>Support</h6>
+                        <small class="text-muted">Contact system administrator</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Refresh button
+        $('#refresh-btn').click(function() {
+            $(this).addClass('fa-spin');
+            setTimeout(() => {
+                $(this).removeClass('fa-spin');
+            }, 1000);
+            location.reload();
+        });
+
+        // Quick search functionality
+        $('#quick-search').on('keypress', function(e) {
+            if (e.which === 13) {
+                const query = $(this).val();
+                if (query.trim()) {
+                    window.location.href = `{% url 'product_list' %}?q=${encodeURIComponent(query)}`;
+                }
+            }
+        });
+
+        // Auto refresh every 10 minutes
+        setInterval(() => {
+            location.reload();
+        }, 600000); // 10 minutes
+    });
+</script>
+{% endblock %}

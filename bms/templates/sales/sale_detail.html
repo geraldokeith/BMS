@@ -1,0 +1,131 @@
+<!-- sales/sale_detail.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Sale #{{ sale.number }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-receipt me-2"></i>Sale #{{ sale.number }}</h2>
+    <div class="btn-group">
+        <a href="{% url 'sale_receipt' sale.pk %}?print" class="btn btn-outline-secondary" target="_blank">
+            <i class="fas fa-print me-2"></i>Print
+        </a>
+        <a href="{% url 'sale_receipt' sale.pk %}?pdf" class="btn btn-outline-info">
+            <i class="fas fa-download me-2"></i>PDF
+        </a>
+        {% if sale.status == 'completed' %}
+        <a href="{% url 'process_refund' sale.pk %}" class="btn btn-outline-danger">
+            <i class="fas fa-undo me-2"></i>Refund
+        </a>
+        {% endif %}
+        <a href="{% url 'sale_list' %}" class="btn btn-outline-primary">
+            <i class="fas fa-arrow-left me-2"></i>Back to Sales
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Sale Details</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Price</th>
+                                <th>Qty</th>
+                                <th>Discount</th>
+                                <th>Tax</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in sale.items.all %}
+                            <tr>
+                                <td>{{ item.product.name }}</td>
+                                <td>${{ item.unit_price|floatformat:2 }}</td>
+                                <td>{{ item.quantity }}</td>
+                                <td>{{ item.discount_pct }}%</td>
+                                <td>{{ item.tax_pct }}%</td>
+                                <td>${{ item.line_total|floatformat:2 }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="5" class="text-end fw-bold">Subtotal:</td>
+                                <td class="fw-bold">${{ sale.subtotal|floatformat:2 }}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="5" class="text-end fw-bold">Discount:</td>
+                                <td class="fw-bold">${{ sale.discount_total|floatformat:2 }}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="5" class="text-end fw-bold">Tax:</td>
+                                <td class="fw-bold">${{ sale.tax_total|floatformat:2 }}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="5" class="text-end fw-bold">Total:</td>
+                                <td class="fw-bold">${{ sale.total|floatformat:2 }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Payment Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>Payment Method:</strong><br>
+                    <span class="badge bg-info">{{ sale.get_payment_method_display }}</span>
+                </div>
+                <div class="mb-3">
+                    <strong>Amount Paid:</strong><br>
+                    ${{ sale.paid|floatformat:2 }}
+                </div>
+                <div class="mb-3">
+                    <strong>Change:</strong><br>
+                    ${{ sale.change|floatformat:2 }}
+                </div>
+                <div class="mb-3">
+                    <strong>Status:</strong><br>
+                    <span class="badge {% if sale.status == 'completed' %}bg-success{% elif sale.status == 'refunded' %}bg-danger{% else %}bg-warning{% endif %}">
+                        {{ sale.get_status_display }}
+                    </span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Customer Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>Customer Name:</strong><br>
+                    {{ sale.customer_name|default:"Walk-in Customer" }}
+                </div>
+                <div class="mb-3">
+                    <strong>Sale Date:</strong><br>
+                    {{ sale.created_at|date:"M d, Y H:i" }}
+                </div>
+                <div class="mb-3">
+                    <strong>Cashier:</strong><br>
+                    {{ sale.cashier.username }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
